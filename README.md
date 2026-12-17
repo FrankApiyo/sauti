@@ -308,9 +308,12 @@ later step succeeds.
 
 The menu writes `~/Library/Application Support/Sauti/settings.json`, with the
 keys `trigger` (`fn`, `rightOption` or `rightCommand`), `sounds`,
-`preferBuiltInMic`, `keepHistory` and `tipsShown`. A missing or mistyped key
+`preferBuiltInMic`, `keepHistory` and `tipsShown`. Sauti also writes it when it
+records a one-time hint or tip, from the settings it read at launch, so quit Sauti
+before you edit the file by hand. A missing or mistyped key
 keeps its default. `tipsShown` lists the one-time hints and tips that Sauti
-showed, or skipped because you used the feature; delete it to see them again.
+showed, or skipped because you used the feature; quit Sauti and delete it to
+see them again.
 Sauti keeps ids in it that it does not know, and shows no tips while
 `settings.json` cannot be read. Sauti ignores any other key and leaves it out of the next save. A
 `keepHistory` value that is not `true` or `false` turns history off. If
