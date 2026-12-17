@@ -198,7 +198,7 @@ reads every pill message.
   "the" and "a" ("the the build" becomes "the build"). It does this only when
   a single space separates the two copies, the second is in lowercase (or is "I") and
   more words follow. "Ann said it, it is not true", "log in in five minutes", "pole
-  pole" and repeated phrases stay as you said them. It does not do this in a
+  pole", "Phase I I think" and repeated phrases stay as you said them. It does not do this in a
   terminal. To remove other repeats, add a correction such as `to to => to`;
   your corrections run first, and that one also changes "talk to to get
   access".

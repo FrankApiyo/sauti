@@ -1,7 +1,7 @@
 import Foundation
 
 /// Removes a short word said twice by mistake ("the the build"). Each condition keeps a doubled word
-/// that is meant: "Tell IT it", "an A a week", "The The", "a a.txt", "it, it".
+/// that is meant: "Tell IT it", "an A a week", "The The", "a a.txt", "it, it", "Phase I I think".
 public enum Stutters {
     public struct Result: Equatable, Sendable {
         public let text: String
@@ -23,8 +23,9 @@ public enum Stutters {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return result }
         let ns = result.text as NSString
         let doubles = regex.matches(in: result.text, range: NSRange(location: 0, length: ns.length)).filter {
-            ns.substring(with: $0.range(at: 1)) == word
-                || TextRules.startsSentence(after: ns.substring(to: $0.range.location))
+            let before = ns.substring(to: $0.range.location)
+            return TextRules.startsSentence(after: before)
+                || ns.substring(with: $0.range(at: 1)) == word && !(word == "I" && endsInCapitalisedWord(before))
         }
         guard !doubles.isEmpty else { return result }
         let text = doubles.reversed().reduce(ns) { text, double in
@@ -32,5 +33,14 @@ public enum Stutters {
         }
         let removed = doubles.map { $0.range(at: 2).length / (word.utf16.count + 1) }.reduce(0, +)
         return Result(text: text as String, removed: result.removed + removed)
+    }
+
+    /// A capitalised word that does not open a sentence, then one space: an "I" after it may be a numeral.
+    private static func endsInCapitalisedWord(_ text: String) -> Bool {
+        guard text.hasSuffix(" ") else { return false }
+        let head = text.dropLast()
+        let word = head.reversed().prefix(while: \.isLetter)
+        guard let initial = word.last, initial.isUppercase else { return false }
+        return !TextRules.startsSentence(after: String(head.dropLast(word.count)))
     }
 }
