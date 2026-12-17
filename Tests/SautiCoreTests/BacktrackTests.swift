@@ -87,6 +87,8 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         "I said no. 3 people came. Scratch that.",
         "Bring pens, etc. Then go. Scratch that. Scratch that. Go now.",
         "Hi Ann. Go to Baker St. Then call. Scratch that.",
+        "Hi Ann. Talk to the rev. Then go. Scratch that.",
+        "Hi Ann. Bring the fig. 3 people came. Scratch that.",
     ])
     func anAbbreviationThatMayEndASentenceInTheScopeLeavesTheWords(input: String) {
         #expect(Backtrack.apply(input).text == input)

@@ -110,7 +110,8 @@ public enum Backtrack {
     }
 
     /// A stop before a capital, digit or opening quote ends a sentence unless it is an ellipsis, a dotted
-    /// abbreviation or a title; after an abbreviation that ends sentences as often as not, it is unclear.
+    /// abbreviation or a capitalised title; after a lowercase title ("the rev.") or an abbreviation that ends
+    /// sentences as often as not, it is unclear.
     private static func stop(_ text: Substring, next: Character) -> Stop {
         guard next.isUppercase || next.isNumber || TextRules.opens(next), let mark = text.last else { return .inside }
         if mark == "\u{2026}" { return .end }
@@ -119,7 +120,9 @@ public enum Backtrack {
         let wholeWord = text.dropLast(letters.count + 1).last.map { !$0.isNumber } ?? true
         guard mark == ".", wholeWord else { return .end }
         let word = String(letters.reversed()).lowercased()
-        if titles.contains(word) || next.isNumber && beforeNumbers.contains(word) { return .inside }
+        if titles.contains(word) || next.isNumber && beforeNumbers.contains(word) {
+            return letters.last?.isUppercase == true ? .inside : .unclear
+        }
         if unclear.contains(word) || next.isNumber && unclearBeforeNumbers.contains(word) { return .unclear }
         return .end
     }
