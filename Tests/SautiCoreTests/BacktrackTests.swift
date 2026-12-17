@@ -46,10 +46,43 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         #expect(Backtrack.apply(input).text == "")
     }
 
-    @Test(arguments: ["Mr", "Mrs", "Ms", "Dr", "St", "Jr", "Sr", "Inc", "Ltd", "Co"])
-    func aTitleOrCompanyFormIsNotASentenceEnd(title: String) {
+    @Test(arguments: [
+        "Mr", "Mrs", "Ms", "Dr", "St", "Jr", "Sr", "Inc", "Ltd", "Co", "Corp", "Prof", "Hon", "Gen", "Gov",
+        "Sen", "Rep", "Rev", "Fr", "Capt", "Col", "Lt", "Sgt", "Maj", "Mt", "Ave", "Rd", "Blvd", "Approx",
+        "Dept", "Est", "Univ", "Vs", "Etc",
+    ])
+    func aTitleOrAbbreviationIsNotASentenceEnd(title: String) {
         #expect(Backtrack.apply("Call \(title). Lee now. Scratch that.").text == "")
         #expect(Backtrack.apply("Call Ann. Lee now. Scratch that.").text == "Call Ann.")
+    }
+
+    @Test(arguments: [
+        ("I met Prof. Smith today. Scratch that. I met Ann.", "I met Ann."),
+        ("Call Hon. Kimani now. Scratch that.", ""),
+        ("Ask Gen. Ochieng. Scratch that.", ""),
+        ("See Fig. 3 for details. Scratch that.", ""),
+        ("See Fig. 3 for details. Scratch that. See Fig. 4.", "See Fig. 4."),
+        ("Approx. Ten people came. Scratch that.", ""),
+        ("We met at Ave. Kenyatta. Scratch that.", ""),
+        ("Hi Ann. Read Vol. 2 tonight. Scratch that.", "Hi Ann."),
+    ])
+    func anAbbreviationInsideTheSentenceIsRemovedWithIt(input: String, expected: String) {
+        #expect(Backtrack.apply(input).text == expected)
+    }
+
+    @Test(arguments: ["No", "Fig", "Vol", "Ch", "Sec", "Art", "P", "Pp", "Para"])
+    func aReferenceFormIsNotASentenceEndBeforeANumber(form: String) {
+        #expect(Backtrack.apply("Hi Ann. See \(form). 4 now. Scratch that.").text == "Hi Ann.")
+        #expect(Backtrack.apply("Hi Ann. See \(form). Lee now. Scratch that.").text == "Hi Ann. See \(form).")
+    }
+
+    @Test(arguments: [
+        ("I said no. Scratch that.", ""),
+        ("Bring the art. Scratch that. Bring the vase.", "Bring the vase."),
+        ("Turn to the next page. Scratch that.", ""),
+    ])
+    func aReferenceFormStillEndsASentenceBeforeTheCommand(input: String, expected: String) {
+        #expect(Backtrack.apply(input).text == expected)
     }
 
     @Test(arguments: [
@@ -85,6 +118,7 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         "Done. Scratch that... go on.",
         "Done. Scratch that; go on.",
         "Call Dr. Scratch that.",
+        "Call Prof. Scratch that.",
         "Go at 3 p.m. Scratch that. Go at 4 p.m.",
         "send it tuesday. scratch that. send it wednesday.",
     ])

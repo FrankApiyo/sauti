@@ -15,7 +15,13 @@ public enum Backtrack {
     /// The command and its mark: ".", "!" or "," then whitespace, or no mark before a line break or the end.
     private static let command = #"(?:\bno,?[ \t]+)?\bscratch[ \t]+that(?:[.!,](?=\s|$)|[ \t]*(?=\n|$))"#
     private static let nearMiss = #"(?i),[ \t]*(?:scratch[ \t]+that(?:[,.!]|[ \t]*(?:\n|$))|no[ \t]+wait,)"#
-    private static let titles: Set<String> = ["mr", "mrs", "ms", "dr", "st", "jr", "sr", "inc", "ltd", "co"]
+    private static let titles: Set<String> = [
+        "mr", "mrs", "ms", "dr", "st", "jr", "sr", "inc", "ltd", "co", "corp", "prof", "hon", "gen", "gov", "sen",
+        "rep", "rev", "fr", "capt", "col", "lt", "sgt", "maj", "mt", "ave", "rd", "blvd", "approx", "dept", "est",
+        "univ", "vs", "etc",
+    ]
+    /// Forms that end a sentence ("I said no.") except before a number ("No. 5", "Fig. 3").
+    private static let beforeNumbers: Set<String> = ["no", "fig", "vol", "ch", "sec", "art", "p", "pp", "para"]
 
     public static func apply(_ text: String, capitalizingSentenceStarts capitalizing: Bool = true) -> Result {
         guard let first = try? NSRegularExpression(pattern: command, options: .caseInsensitive),
@@ -88,9 +94,11 @@ public enum Backtrack {
         guard next.isUppercase || next.isNumber || TextRules.opens(next), let stop = text.last else { return false }
         if stop == "\u{2026}" { return true }
         guard TextRules.opensSentence(after: text) else { return false }
-        let word = text.dropLast().reversed().prefix(while: \.isLetter)
-        let wholeWord = text.dropLast(word.count + 1).last.map { !$0.isNumber } ?? true
-        return stop != "." || !(wholeWord && titles.contains(String(word.reversed()).lowercased()))
+        let letters = text.dropLast().reversed().prefix(while: \.isLetter)
+        let wholeWord = text.dropLast(letters.count + 1).last.map { !$0.isNumber } ?? true
+        let word = String(letters.reversed()).lowercased()
+        let abbreviation = titles.contains(word) || next.isNumber && beforeNumbers.contains(word)
+        return stop != "." || !(wholeWord && abbreviation)
     }
 
     /// The text without `range`, with one space or none at the join, and where the rest resumes.
