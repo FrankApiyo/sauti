@@ -46,14 +46,14 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         #expect(Backtrack.apply(input).text == "")
     }
 
-    @Test(arguments: ["Mr", "Mrs", "Ms", "Dr", "St", "Prof", "Hon", "Gov", "Sen", "Rev", "Fr", "Capt", "Col", "Lt", "Sgt", "Maj", "Mt"])
+    @Test(arguments: ["Mr", "Mrs", "Ms", "Dr", "Prof", "Hon", "Gov", "Sen", "Rev", "Fr", "Capt", "Col", "Lt", "Sgt", "Maj", "Mt"])
     func aTitleIsNotASentenceEnd(title: String) {
         #expect(Backtrack.apply("Call \(title). Lee now. Scratch that.").text == "")
         #expect(Backtrack.apply("Call Ann. Lee now. Scratch that.").text == "Call Ann.")
     }
 
     @Test(arguments: [
-        "Etc", "Rep", "Gen", "Est", "Approx", "Vs", "Dept", "Univ", "Inc", "Ltd", "Co", "Corp", "Jr", "Sr", "Ave",
+        "Etc", "St", "Rep", "Gen", "Est", "Approx", "Vs", "Dept", "Univ", "Inc", "Ltd", "Co", "Corp", "Jr", "Sr", "Ave",
         "Rd", "Blvd",
     ])
     func anAbbreviationThatMayEndASentenceLeavesTheCommandAsWords(form: String) {
@@ -86,6 +86,7 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         "We met at Ave. Kenyatta. Scratch that.",
         "I said no. 3 people came. Scratch that.",
         "Bring pens, etc. Then go. Scratch that. Scratch that. Go now.",
+        "Hi Ann. Go to Baker St. Then call. Scratch that.",
     ])
     func anAbbreviationThatMayEndASentenceInTheScopeLeavesTheWords(input: String) {
         #expect(Backtrack.apply(input).text == input)

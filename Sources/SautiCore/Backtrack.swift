@@ -16,11 +16,11 @@ public enum Backtrack {
     private static let command = #"(?:\bno,?[ \t]+)?\bscratch[ \t]+that(?:[.!,](?=\s|$)|[ \t]*(?=\n|$))"#
     private static let nearMiss = #"(?i),[ \t]*(?:scratch[ \t]+that(?:[,.!]|[ \t]*(?:\n|$))|no[ \t]+wait,)"#
     private static let titles: Set<String> = [
-        "mr", "mrs", "ms", "dr", "st", "prof", "hon", "gov", "sen", "rev", "fr", "capt", "col", "lt", "sgt", "maj", "mt",
+        "mr", "mrs", "ms", "dr", "prof", "hon", "gov", "sen", "rev", "fr", "capt", "col", "lt", "sgt", "maj", "mt",
     ]
     /// Forms that end a sentence as often as they sit inside one: where one may end the sentence, the words stay.
     private static let unclear: Set<String> = [
-        "etc", "rep", "gen", "est", "approx", "vs", "dept", "univ", "inc", "ltd", "co", "corp", "jr", "sr", "ave", "rd",
+        "etc", "st", "rep", "gen", "est", "approx", "vs", "dept", "univ", "inc", "ltd", "co", "corp", "jr", "sr", "ave", "rd",
         "blvd",
     ]
     /// Forms that end a sentence ("Bring the fig.") except before a number ("Fig. 3").
