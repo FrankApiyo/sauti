@@ -170,7 +170,8 @@ each one time: at most two each time Sauti starts, at least two dictations
 apart, and never in place of another message. Sauti skips
 the tip for a feature that you already used. If you say "scratch that" after
 a comma, so that it stays as words, the pill tells you one time how to say it. VoiceOver
-reads every pill message.
+reads every notice in the pill, but not its status text such as "Waiting for
+the speech model…".
 
 ### What Sauti does to the text
 
