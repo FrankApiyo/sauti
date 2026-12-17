@@ -46,10 +46,75 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         #expect(Backtrack.apply(input).text == "")
     }
 
-    @Test(arguments: ["Mr", "Mrs", "Ms", "Dr", "St", "Jr", "Sr", "Inc", "Ltd", "Co"])
-    func aTitleOrCompanyFormIsNotASentenceEnd(title: String) {
+    @Test(arguments: ["Mr", "Mrs", "Ms", "Dr", "Prof", "Hon", "Gov", "Sen", "Rev", "Fr", "Capt", "Col", "Lt", "Sgt", "Maj", "Mt"])
+    func aTitleIsNotASentenceEnd(title: String) {
         #expect(Backtrack.apply("Call \(title). Lee now. Scratch that.").text == "")
         #expect(Backtrack.apply("Call Ann. Lee now. Scratch that.").text == "Call Ann.")
+    }
+
+    @Test(arguments: [
+        "Etc", "St", "Rep", "Gen", "Est", "Approx", "Vs", "Dept", "Univ", "Inc", "Ltd", "Co", "Corp", "Jr", "Sr", "Ave",
+        "Rd", "Blvd",
+    ])
+    func anAbbreviationThatMayEndASentenceLeavesTheCommandAsWords(form: String) {
+        let input = "Hi Ann. Call \(form). Lee now. Scratch that. Go."
+        let result = Backtrack.apply(input)
+        #expect(result.text == input)
+        #expect(result.applied == 0)
+        #expect(result.leftAsWords == 0)
+        #expect(Backtrack.apply("Hi Ann. Call \(form). Scratch that.").text == "Hi Ann. Call \(form). Scratch that.")
+        #expect(Backtrack.apply("Hi Ann. Call \(form). by noon. Scratch that.").text == "Hi Ann.")
+        #expect(Backtrack.apply("Call \(form). Hi Ann. Lee now. Scratch that.").text == "Call \(form). Hi Ann.")
+    }
+
+    @Test(arguments: [
+        ("I met Prof. Smith today. Scratch that. I met Ann.", "I met Ann."),
+        ("Call Hon. Kimani now. Scratch that.", ""),
+        ("See Fig. 3 for details. Scratch that. See Fig. 4.", "See Fig. 4."),
+        ("Hi Ann. Read Vol. 2 tonight. Scratch that.", "Hi Ann."),
+        ("One. Two. Scratch that. Three.", "One. Three."),
+    ])
+    func aTitleInsideTheSentenceIsRemovedWithIt(input: String, expected: String) {
+        #expect(Backtrack.apply(input).text == expected)
+    }
+
+    @Test(arguments: [
+        "Bring pens, etc. Then go. Scratch that. Go now.",
+        "Call Gen. Smith now. Scratch that. Call Ann.",
+        "Ask Gen. Ochieng. Scratch that.",
+        "Approx. Ten people came. Scratch that.",
+        "We met at Ave. Kenyatta. Scratch that.",
+        "I said no. 3 people came. Scratch that.",
+        "Bring pens, etc. Then go. Scratch that. Scratch that. Go now.",
+        "Hi Ann. Go to Baker St. Then call. Scratch that.",
+        "Hi Ann. Talk to the rev. Then go. Scratch that.",
+        "Hi Ann. Bring the fig. 3 people came. Scratch that.",
+    ])
+    func anAbbreviationThatMayEndASentenceInTheScopeLeavesTheWords(input: String) {
+        #expect(Backtrack.apply(input).text == input)
+        #expect(outcome(input).scratchNearMiss == false)
+    }
+
+    @Test(arguments: ["Fig", "Vol", "Ch", "P", "Pp", "Para"])
+    func aReferenceFormIsNotASentenceEndBeforeANumber(form: String) {
+        #expect(Backtrack.apply("Hi Ann. See \(form). 4 now. Scratch that.").text == "Hi Ann.")
+        #expect(Backtrack.apply("Hi Ann. See \(form). Lee now. Scratch that.").text == "Hi Ann. See \(form).")
+    }
+
+    @Test(arguments: ["No", "Art", "Sec"])
+    func aWordThatMayEndASentenceBeforeANumberLeavesTheWords(form: String) {
+        let input = "Hi Ann. See \(form). 4 now. Scratch that."
+        #expect(Backtrack.apply(input).text == input)
+        #expect(Backtrack.apply("Hi Ann. See \(form). Lee now. Scratch that.").text == "Hi Ann. See \(form).")
+    }
+
+    @Test(arguments: [
+        ("I said no. Scratch that.", ""),
+        ("Bring the art. Scratch that. Bring the vase.", "Bring the vase."),
+        ("Turn to the next page. Scratch that.", ""),
+    ])
+    func aReferenceFormStillEndsASentenceBeforeTheCommand(input: String, expected: String) {
+        #expect(Backtrack.apply(input).text == expected)
     }
 
     @Test(arguments: [
@@ -85,6 +150,7 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         "Done. Scratch that... go on.",
         "Done. Scratch that; go on.",
         "Call Dr. Scratch that.",
+        "Call Prof. Scratch that.",
         "Go at 3 p.m. Scratch that. Go at 4 p.m.",
         "send it tuesday. scratch that. send it wednesday.",
     ])

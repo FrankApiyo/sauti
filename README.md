@@ -166,11 +166,12 @@ becomes "I").
 
 Until your first dictation, the pill says "Ready: hold Fn (🌐) and speak" when
 the model is ready. After later dictations, the pill shows five short tips,
-each one time: at most two each time Sauti starts, with at least two
-dictations between them, and never in place of another message. Sauti skips
+each one time: at most two each time Sauti starts, at least two dictations
+apart, and never in place of another message. Sauti skips
 the tip for a feature that you already used. If you say "scratch that" after
 a comma, so that it stays as words, the pill tells you one time how to say it. VoiceOver
-reads every pill message.
+reads every notice in the pill, but not its status text such as "Waiting for
+the speech model…".
 
 ### What Sauti does to the text
 
@@ -191,14 +192,15 @@ reads every pill message.
   app; to drop a recording, press Escape while you speak. In the middle of a
   sentence ("at 3, scratch that, at 4"), as part of one ("scratch that off
   the list") or after an abbreviation such as "p.m." or "Dr.", the words
-  stay. "No wait", "I mean" and "actually" are not commands; they stay as
+  stay. They also stay when the sentence to remove may begin after an
+  abbreviation that can end a sentence, such as "etc." or "approx.". "No wait", "I mean" and "actually" are not commands; they stay as
   you said them. To write "Scratch that." as a sentence by itself, type it.
 - It applies your corrections.
 - It removes a short word said twice by mistake: "I", "we", "she", "they",
   "the" and "a" ("the the build" becomes "the build"). It does this only when
   a single space separates the two copies, the second is in lowercase (or is "I") and
   more words follow. "Ann said it, it is not true", "log in in five minutes", "pole
-  pole" and repeated phrases stay as you said them. It does not do this in a
+  pole", "we finished Phase I I think" and repeated phrases stay as you said them. It does not do this in a
   terminal. To remove other repeats, add a correction such as `to to => to`;
   your corrections run first, and that one also changes "talk to to get
   access".
@@ -308,9 +310,12 @@ later step succeeds.
 
 The menu writes `~/Library/Application Support/Sauti/settings.json`, with the
 keys `trigger` (`fn`, `rightOption` or `rightCommand`), `sounds`,
-`preferBuiltInMic`, `keepHistory` and `tipsShown`. A missing or mistyped key
+`preferBuiltInMic`, `keepHistory` and `tipsShown`. Sauti also writes it when it
+records a one-time hint or tip, from the settings it read at launch, so quit Sauti
+before you edit the file by hand. A missing or mistyped key
 keeps its default. `tipsShown` lists the one-time hints and tips that Sauti
-showed, or skipped because you used the feature; delete it to see them again.
+showed, or skipped because you used the feature; quit Sauti and delete it to
+see them again.
 Sauti keeps ids in it that it does not know, and shows no tips while
 `settings.json` cannot be read. Sauti ignores any other key and leaves it out of the next save. A
 `keepHistory` value that is not `true` or `false` turns history off. If

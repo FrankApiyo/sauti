@@ -59,6 +59,29 @@ import Testing
         #expect(Stutters.remove(input).text == input)
     }
 
+    @Test(arguments: [
+        "We finished Phase I I think it works.",
+        "World War I I remember well.",
+        "Done. Then Phase I I think.",
+        "Ask Ann I I think.",
+    ])
+    func keepsANumeralIAfterACapitalisedWordInsideASentence(input: String) {
+        #expect(Stutters.remove(input).text == input)
+    }
+
+    @Test(arguments: [
+        ("I I think so.", "I think so."),
+        ("Done. I I think so.", "Done. I think so."),
+        ("Yesterday I I went home.", "Yesterday I went home."),
+        ("Done. Then I I left.", "Done. Then I left."),
+        ("Hi Ann, I I think so.", "Hi Ann, I think so."),
+        ("Ann and I I think so.", "Ann and I think so."),
+        ("Done.\nPhase I I think.", "Done.\nPhase I think."),
+    ])
+    func stillRemovesADoubledIAtOrNearASentenceStart(input: String, expected: String) {
+        #expect(Stutters.remove(input).text == expected)
+    }
+
     @Test func countsTheRemovedCopies() {
         #expect(Stutters.remove("They they they said I I would.").removed == 3)
         #expect(Stutters.remove("Nothing doubled here.").removed == 0)
