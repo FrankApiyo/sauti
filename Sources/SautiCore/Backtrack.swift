@@ -16,12 +16,17 @@ public enum Backtrack {
     private static let command = #"(?:\bno,?[ \t]+)?\bscratch[ \t]+that(?:[.!,](?=\s|$)|[ \t]*(?=\n|$))"#
     private static let nearMiss = #"(?i),[ \t]*(?:scratch[ \t]+that(?:[,.!]|[ \t]*(?:\n|$))|no[ \t]+wait,)"#
     private static let titles: Set<String> = [
-        "mr", "mrs", "ms", "dr", "st", "jr", "sr", "inc", "ltd", "co", "corp", "prof", "hon", "gen", "gov", "sen",
-        "rep", "rev", "fr", "capt", "col", "lt", "sgt", "maj", "mt", "ave", "rd", "blvd", "approx", "dept", "est",
-        "univ", "vs", "etc",
+        "mr", "mrs", "ms", "dr", "st", "prof", "hon", "gov", "sen", "rev", "fr", "capt", "col", "lt", "sgt", "maj", "mt",
     ]
-    /// Forms that end a sentence ("I said no.") except before a number ("No. 5", "Fig. 3").
-    private static let beforeNumbers: Set<String> = ["no", "fig", "vol", "ch", "sec", "art", "p", "pp", "para"]
+    /// Forms that end a sentence as often as they sit inside one: where one may end the sentence, the words stay.
+    private static let unclear: Set<String> = [
+        "etc", "rep", "gen", "est", "approx", "vs", "dept", "univ", "inc", "ltd", "co", "corp", "jr", "sr", "ave", "rd",
+        "blvd",
+    ]
+    /// Forms that end a sentence ("Bring the fig.") except before a number ("Fig. 3").
+    private static let beforeNumbers: Set<String> = ["fig", "vol", "ch", "p", "pp", "para"]
+    /// Forms that may or may not end a sentence before a number ("No. 3", "I said no. 3 came.").
+    private static let unclearBeforeNumbers: Set<String> = ["no", "art", "sec"]
 
     public static func apply(_ text: String, capitalizingSentenceStarts capitalizing: Bool = true) -> Result {
         guard let first = try? NSRegularExpression(pattern: command, options: .caseInsensitive),
@@ -34,6 +39,8 @@ public enum Backtrack {
             switch cut(before: match.range.location, in: result.text) {
             case .insideSentence:
                 from = NSMaxRange(match.range)
+            case .unclear:
+                from = end
             case .nothingBefore:
                 result = Result(text: result.text, applied: result.applied, leftAsWords: result.leftAsWords + 1)
                 from = end
@@ -58,7 +65,7 @@ public enum Backtrack {
     }
 
     private enum Cut {
-        case insideSentence, nothingBefore
+        case insideSentence, nothingBefore, unclear
         /// A UTF-16 offset; after a line break that the command removes, the rest may not open a sentence.
         case from(Int, opensSentence: Bool)
     }
@@ -72,33 +79,49 @@ public enum Backtrack {
             let line = kept[..<(kept.lastIndex { !$0.isNewline && !isBlank($0) }.map(kept.index(after:)) ?? kept.startIndex)]
             return .from(line.endIndex.utf16Offset(in: text), opensSentence: TextRules.startsSentence(after: String(line)))
         }
-        guard kept.endIndex < before.endIndex, endsSentence(kept, next: text[unit]) else { return .insideSentence }
+        guard kept.endIndex < before.endIndex, self.stop(kept, next: text[unit]) == .end else { return .insideSentence }
         let lineStart = kept.lastIndex(where: \.isNewline).map(text.index(after:)) ?? text.startIndex
-        let start = text[lineStart..<stop].indices.reversed().lazy.compactMap { sentenceStart(after: $0, in: text) }.first
-        return .from((start ?? lineStart).utf16Offset(in: text), opensSentence: true)
+        switch text[lineStart..<stop].indices.reversed().lazy.compactMap({ boundary(after: $0, in: text) }).first {
+        case .unclear?: return .unclear
+        case .start(let word)?: return .from(word.utf16Offset(in: text), opensSentence: true)
+        case nil: return .from(lineStart.utf16Offset(in: text), opensSentence: true)
+        }
     }
 
     private static func isBlank(_ character: Character) -> Bool { character == " " || character == "\t" }
 
-    /// The first word of the next sentence when the character at `index` ends one.
-    private static func sentenceStart(after index: String.Index, in text: String) -> String.Index? {
-        let afterStop = text.index(after: index)
-        guard let word = text[afterStop...].firstIndex(where: { !isBlank($0) }), word > afterStop,
-              endsSentence(text[...index], next: text[word])
-        else { return nil }
-        return word
+    private enum Boundary {
+        case start(String.Index), unclear
     }
 
-    /// A stop that is not an ellipsis, a dotted abbreviation or a title, before a capital, digit or opening quote.
-    private static func endsSentence(_ text: Substring, next: Character) -> Bool {
-        guard next.isUppercase || next.isNumber || TextRules.opens(next), let stop = text.last else { return false }
-        if stop == "\u{2026}" { return true }
-        guard TextRules.opensSentence(after: text) else { return false }
+    /// The first word of the next sentence when the character at `index` ends one or may end one.
+    private static func boundary(after index: String.Index, in text: String) -> Boundary? {
+        let afterStop = text.index(after: index)
+        guard let word = text[afterStop...].firstIndex(where: { !isBlank($0) }), word > afterStop else { return nil }
+        switch stop(text[...index], next: text[word]) {
+        case .end: return .start(word)
+        case .unclear: return .unclear
+        case .inside: return nil
+        }
+    }
+
+    private enum Stop {
+        case end, inside, unclear
+    }
+
+    /// A stop before a capital, digit or opening quote ends a sentence unless it is an ellipsis, a dotted
+    /// abbreviation or a title; after an abbreviation that ends sentences as often as not, it is unclear.
+    private static func stop(_ text: Substring, next: Character) -> Stop {
+        guard next.isUppercase || next.isNumber || TextRules.opens(next), let mark = text.last else { return .inside }
+        if mark == "\u{2026}" { return .end }
+        guard TextRules.opensSentence(after: text) else { return .inside }
         let letters = text.dropLast().reversed().prefix(while: \.isLetter)
         let wholeWord = text.dropLast(letters.count + 1).last.map { !$0.isNumber } ?? true
+        guard mark == ".", wholeWord else { return .end }
         let word = String(letters.reversed()).lowercased()
-        let abbreviation = titles.contains(word) || next.isNumber && beforeNumbers.contains(word)
-        return stop != "." || !(wholeWord && abbreviation)
+        if titles.contains(word) || next.isNumber && beforeNumbers.contains(word) { return .inside }
+        if unclear.contains(word) || next.isNumber && unclearBeforeNumbers.contains(word) { return .unclear }
+        return .end
     }
 
     /// The text without `range`, with one space or none at the join, and where the rest resumes.

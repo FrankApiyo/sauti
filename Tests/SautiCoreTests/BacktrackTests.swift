@@ -46,33 +46,62 @@ private func outcome(_ raw: String, style: AppStyle = .prose) -> TextPipeline.Ou
         #expect(Backtrack.apply(input).text == "")
     }
 
-    @Test(arguments: [
-        "Mr", "Mrs", "Ms", "Dr", "St", "Jr", "Sr", "Inc", "Ltd", "Co", "Corp", "Prof", "Hon", "Gen", "Gov",
-        "Sen", "Rep", "Rev", "Fr", "Capt", "Col", "Lt", "Sgt", "Maj", "Mt", "Ave", "Rd", "Blvd", "Approx",
-        "Dept", "Est", "Univ", "Vs", "Etc",
-    ])
-    func aTitleOrAbbreviationIsNotASentenceEnd(title: String) {
+    @Test(arguments: ["Mr", "Mrs", "Ms", "Dr", "St", "Prof", "Hon", "Gov", "Sen", "Rev", "Fr", "Capt", "Col", "Lt", "Sgt", "Maj", "Mt"])
+    func aTitleIsNotASentenceEnd(title: String) {
         #expect(Backtrack.apply("Call \(title). Lee now. Scratch that.").text == "")
         #expect(Backtrack.apply("Call Ann. Lee now. Scratch that.").text == "Call Ann.")
     }
 
     @Test(arguments: [
+        "Etc", "Rep", "Gen", "Est", "Approx", "Vs", "Dept", "Univ", "Inc", "Ltd", "Co", "Corp", "Jr", "Sr", "Ave",
+        "Rd", "Blvd",
+    ])
+    func anAbbreviationThatMayEndASentenceLeavesTheCommandAsWords(form: String) {
+        let input = "Hi Ann. Call \(form). Lee now. Scratch that. Go."
+        let result = Backtrack.apply(input)
+        #expect(result.text == input)
+        #expect(result.applied == 0)
+        #expect(result.leftAsWords == 0)
+        #expect(Backtrack.apply("Hi Ann. Call \(form). Scratch that.").text == "Hi Ann. Call \(form). Scratch that.")
+        #expect(Backtrack.apply("Hi Ann. Call \(form). by noon. Scratch that.").text == "Hi Ann.")
+        #expect(Backtrack.apply("Call \(form). Hi Ann. Lee now. Scratch that.").text == "Call \(form). Hi Ann.")
+    }
+
+    @Test(arguments: [
         ("I met Prof. Smith today. Scratch that. I met Ann.", "I met Ann."),
         ("Call Hon. Kimani now. Scratch that.", ""),
-        ("Ask Gen. Ochieng. Scratch that.", ""),
-        ("See Fig. 3 for details. Scratch that.", ""),
         ("See Fig. 3 for details. Scratch that. See Fig. 4.", "See Fig. 4."),
-        ("Approx. Ten people came. Scratch that.", ""),
-        ("We met at Ave. Kenyatta. Scratch that.", ""),
         ("Hi Ann. Read Vol. 2 tonight. Scratch that.", "Hi Ann."),
+        ("One. Two. Scratch that. Three.", "One. Three."),
     ])
-    func anAbbreviationInsideTheSentenceIsRemovedWithIt(input: String, expected: String) {
+    func aTitleInsideTheSentenceIsRemovedWithIt(input: String, expected: String) {
         #expect(Backtrack.apply(input).text == expected)
     }
 
-    @Test(arguments: ["No", "Fig", "Vol", "Ch", "Sec", "Art", "P", "Pp", "Para"])
+    @Test(arguments: [
+        "Bring pens, etc. Then go. Scratch that. Go now.",
+        "Call Gen. Smith now. Scratch that. Call Ann.",
+        "Ask Gen. Ochieng. Scratch that.",
+        "Approx. Ten people came. Scratch that.",
+        "We met at Ave. Kenyatta. Scratch that.",
+        "I said no. 3 people came. Scratch that.",
+        "Bring pens, etc. Then go. Scratch that. Scratch that. Go now.",
+    ])
+    func anAbbreviationThatMayEndASentenceInTheScopeLeavesTheWords(input: String) {
+        #expect(Backtrack.apply(input).text == input)
+        #expect(outcome(input).scratchNearMiss == false)
+    }
+
+    @Test(arguments: ["Fig", "Vol", "Ch", "P", "Pp", "Para"])
     func aReferenceFormIsNotASentenceEndBeforeANumber(form: String) {
         #expect(Backtrack.apply("Hi Ann. See \(form). 4 now. Scratch that.").text == "Hi Ann.")
+        #expect(Backtrack.apply("Hi Ann. See \(form). Lee now. Scratch that.").text == "Hi Ann. See \(form).")
+    }
+
+    @Test(arguments: ["No", "Art", "Sec"])
+    func aWordThatMayEndASentenceBeforeANumberLeavesTheWords(form: String) {
+        let input = "Hi Ann. See \(form). 4 now. Scratch that."
+        #expect(Backtrack.apply(input).text == input)
         #expect(Backtrack.apply("Hi Ann. See \(form). Lee now. Scratch that.").text == "Hi Ann. See \(form).")
     }
 
