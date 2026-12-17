@@ -1,7 +1,7 @@
 import Foundation
 
 /// Removes a short word said twice by mistake ("the the build"). Each condition keeps a doubled word
-/// that is meant: "Tell IT it", "an A a week", "The The", "a a.txt", "it, it", "Phase I I think".
+/// that is meant: "Tell IT it", "an A a week", "The The", "a a.txt", "it, it", "we finished Phase I I think".
 public enum Stutters {
     public struct Result: Equatable, Sendable {
         public let text: String
