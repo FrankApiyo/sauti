@@ -166,8 +166,8 @@ becomes "I").
 
 Until your first dictation, the pill says "Ready: hold Fn (🌐) and speak" when
 the model is ready. After later dictations, the pill shows five short tips,
-each one time: at most two each time Sauti starts, with at least two
-dictations between them, and never in place of another message. Sauti skips
+each one time: at most two each time Sauti starts, at least two dictations
+apart, and never in place of another message. Sauti skips
 the tip for a feature that you already used. If you say "scratch that" after
 a comma, so that it stays as words, the pill tells you one time how to say it. VoiceOver
 reads every pill message.
